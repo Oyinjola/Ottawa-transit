@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ottawa Live Buses</title>
+  <meta name="description" content="See where Ottawa's buses are right now. Unofficial student project.">
+  <meta name="theme-color" content="#0e4f49">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/overpass/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="map" aria-label="Map of Ottawa with live bus positions"></main>
+
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+    <strong id="notice-title"></strong>
+    <span id="notice-text"></span>
+  </div>
+
+  <aside id="panel" class="panel" aria-label="Bus information">
+    <button id="handle" class="handle" type="button" aria-expanded="false" aria-controls="content">
+      <span class="visually-hidden">Show or hide details</span>
+    </button>
+    <header>
+      <div><h1>Ottawa Live Buses</h1><p class="tag">Unofficial student project</p></div>
+      <p id="pulse" class="pulse" data-level="waiting"><i></i><span id="pulse-text">Loading</span></p>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="View">
+      <button role="tab" id="tab-buses" aria-controls="view-buses" aria-selected="true">Routes</button>
+      <button role="tab" id="tab-stops" aria-controls="view-stops" aria-selected="false" tabindex="-1">Stops</button>
+      <button role="tab" id="tab-status" aria-controls="view-status" aria-selected="false" tabindex="-1">Status</button>
+    </div>
+
+    <div id="content" class="content">
+      <section id="view-buses" role="tabpanel" aria-labelledby="tab-buses">
+        <div class="field">
+          <input id="route-search" type="search" autocomplete="off" placeholder="Route number or name" aria-label="Find a route">
+          <button id="route-clear" class="text-button" type="button" hidden>Show all</button>
+        </div>
+        <ul id="routes" class="rows"></ul>
+      </section>
+
+      <section id="view-stops" role="tabpanel" aria-labelledby="tab-stops" hidden>
+        <div class="field">
+          <input id="stop-search" type="search" autocomplete="off" placeholder="Stop number or street" aria-label="Find a stop">
+        </div>
+        <div id="stop-view"></div>
+      </section>
+
+      <section id="view-status" role="tabpanel" aria-labelledby="tab-status" hidden>
+        <dl class="facts">
+          <div><dt>Last update</dt><dd id="fact-update">–</dd></div>
+          <div><dt>Buses tracked</dt><dd id="fact-buses">–</dd></div>
+          <div><dt>Days of data collected</dt><dd id="fact-days">–</dd></div>
+          <div><dt>On-time performance</dt><dd id="fact-ontime">Not enough data yet</dd></div>
+        </dl>
+        <p class="small">Positions come from the public real-time feed and refresh about once a minute. Predicted times are estimates and can change.</p>
+      </section>
+    </div>
+
+    <footer>
+      <p>Unofficial student project, not affiliated with OC Transpo or the City of Ottawa.</p>
+      <p>Contains information licensed under the <a href="https://open.ottawa.ca/pages/open-data-licence" target="_blank" rel="noopener">Open Government Licence – City of Ottawa</a>. <a href="https://github.com/Oyinjola/Ottawa-transit" target="_blank" rel="noopener">Source code</a></p>
+    </footer>
+  </aside>
+
+  <noscript><p class="notice" data-level="stale">This map needs JavaScript to show live buses.</p></noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

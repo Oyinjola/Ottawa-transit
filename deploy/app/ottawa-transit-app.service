@@ -1,0 +1,38 @@
+[Unit]
+Description=Send Ottawa transit updates to the website
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 -m publisher run
+Restart=always
+RestartSec=30
+WorkingDirectory=/opt/ottawa-transit
+Environment=DATA_DIR=/var/lib/ottawa-transit STATE_DIR=/var/lib/ottawa-transit-app PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/ottawa-transit-app.env
+
+# Its own user. Group membership lets it read the collected data, but not change it.
+User=transit-app
+SupplementaryGroups=transit
+StateDirectory=ottawa-transit-app
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/ottawa-transit
+InaccessiblePaths=/opt/ottawa-transit/.env -/var/lib/ottawa-transit/attempts.db
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+# The collector always comes first: hard limits here, and this is stopped first if memory runs out.
+CPUQuota=30%
+CPUWeight=10
+MemoryMax=200M
+MemorySwapMax=0
+TasksMax=20
+Nice=15
+IOSchedulingClass=idle
+OOMScoreAdjust=900
+
+[Install]
+WantedBy=multi-user.target

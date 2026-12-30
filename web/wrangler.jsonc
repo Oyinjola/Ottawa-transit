@@ -1,0 +1,13 @@
+{
+  "name": "ottawa-live-buses",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Files in public/ are served directly. They do not use up the daily request limit,
+  // so the page can still open and explain itself after the limit is reached.
+  "assets": { "directory": "./public" },
+  // SQLite-backed Durable Objects are the kind included in the free plan.
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }]
+}

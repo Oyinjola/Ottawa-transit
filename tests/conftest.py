@@ -54,6 +54,10 @@ class FakeServer:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def do_PUT(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.do_GET()
+
             def log_message(self, *args):
                 pass
 

@@ -1,10 +1,42 @@
-# Ottawa Transit Data
+# Ottawa Live Buses
 
 Unofficial student project, not affiliated with OC Transpo or the City of Ottawa.
 
-This project collects real, raw transit data for Ottawa: vehicle positions, trip updates and the published schedule.
+Where Ottawa's buses are right now, built on real transit data that this project collects itself: vehicle positions, trip updates and the published schedule.
 
-> **The old data was simulated.** Everything in `output/`, and the dashboard and API that use it, was made up by `pipeline.py` with random numbers. It does not describe real OC Transpo service. The collector below gathers real data to replace it. The dashboard and API have not been switched over yet.
+> **The old data was simulated.** Earlier versions of this project showed numbers made up with random values. That data, and the dashboard and API that used it, have been removed. Everything here now uses real data. Where there isn't enough of it yet, the app says "Not enough data yet".
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    T["OC Transpo<br>live feeds"] -->|"secret key, once a minute"| C
+    subgraph server ["Small server (no public access)"]
+        C["Collector"] --> F[("Raw files")]
+        F -->|"read only"| P["Publisher"]
+    end
+    F -->|"hourly"| B[("Backblaze<br>backup")]
+    P -->|"small summary, once a minute"| W["Cloudflare"]
+    W --> V["Visitors' browsers"]
+    M["OpenFreeMap<br>street map"] --> V
+```
+
+**Why the app is separate from the collector**
+
+- **A missed minute is gone for good.** A web page can be fixed and reloaded, but nobody can go back and collect yesterday's bus positions. So the collector does one job, and nothing else can interrupt it.
+- **The app can fail safely.** The publisher only reads finished files. It runs as a different user that cannot change the data, with strict limits on memory and processor use. If it crashes, collection carries on.
+- **Visitors never reach the server.** The server only sends data out. Its firewall stays closed, and a busy day for the website adds no work for the collector.
+- **The key stays private.** Only the collector has the OC Transpo key. The publisher, Cloudflare and visitors' browsers never see it.
+
+## The app
+
+- Live map with every reported vehicle, refreshed about once a minute
+- Filter by route, or tap a bus for its route, destination and when it was last seen
+- Upcoming arrivals at a stop, labelled "predicted" because they are estimates from the feed
+- A warning when data is more than 4 minutes old. After 10 minutes, old positions are hidden instead of left frozen on the map
+- Clear messages if the server stops, the feed stops, the free hosting limit is reached or the visitor is offline
+
+The page is in `web/public`, the Cloudflare code in `web/src`, and the server program that feeds it in `publisher`.
 
 ## What the collector does
 
@@ -108,10 +140,32 @@ sudo git -C /opt/ottawa-transit pull
 sudo /opt/ottawa-transit/deploy/install.sh
 ```
 
+## Put the app online
+
+The app runs on Cloudflare's free plan. It needs no payment card, and when a free daily limit is reached Cloudflare refuses requests instead of charging. The page then says so until the limit resets at midnight UTC.
+
+1. In Cloudflare, create a Worker from this repository, with `web` as the root directory. It deploys with `npx wrangler deploy`.
+2. On the server, run the app installer. The first time, it creates `/etc/ottawa-transit-app.env` with a random upload token.
+   ```bash
+   sudo /opt/ottawa-transit/deploy/app/install.sh
+   ```
+3. Add that token to the Worker as a secret named `UPLOAD_TOKEN`, and put the website's address after `APP_URL=` in the same file.
+4. Run the installer again. It never restarts the collector.
+
+To try it on your own computer with Node.js, put `UPLOAD_TOKEN=` and any 32 or more letters and digits in `web/.dev.vars`, then:
+
+```bash
+cd web && npm install && npm run dev
+```
+
+Page tests: `cd web && npm test`
+
 ## Storage
 
 The first snapshots from the server took about 96 KB per minute for both feeds, or roughly 4.2 GB per 30 days. That is an early estimate from a holiday-week afternoon. `transit status` shows a current one.
 
-## The old simulated demo
+## Credits
 
-`pipeline.py` generates the simulated data, `app.py` serves it as an API, and `index.html` displays it. They are kept only until real data replaces them.
+- Contains information licensed under the [Open Government Licence – City of Ottawa](https://open.ottawa.ca/pages/open-data-licence).
+- Street map by [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+- Drawn with [MapLibre GL JS](https://maplibre.org) (BSD licence). Typeface: Overpass (SIL Open Font Licence). Both licences are in `web/public/vendor`.
