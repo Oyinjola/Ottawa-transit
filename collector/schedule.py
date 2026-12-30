@@ -70,7 +70,7 @@ def fetch_once(settings, storage):
     row["duration_ms"] = round((time.monotonic() - clock) * 1000)
     storage.log(**row)
     level = logging.INFO if row["outcome"] == "ok" else logging.WARNING
-    log.log(level, "%s %s status=%s bytes=%s duplicate=%s kept=%s error=%s", STATIC_SCHEDULE,
+    log.log(level, "%s %s status=%s received_bytes=%s duplicate=%s kept=%s error=%s", STATIC_SCHEDULE,
             row["outcome"], row.get("http_status"), row.get("size_bytes"),
             row.get("duplicate"), row.get("path"), row.get("error"))
     return row

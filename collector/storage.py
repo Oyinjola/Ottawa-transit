@@ -26,6 +26,11 @@ CREATE TABLE IF NOT EXISTS attempts (
     error TEXT,
     retry_at REAL                   -- set when the server told us how long to wait
 );
+CREATE TABLE IF NOT EXISTS runs (   -- each time the collector started, to work out gaps
+    id INTEGER PRIMARY KEY,
+    started_epoch REAL NOT NULL,
+    interval_seconds INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS attempts_feed_time ON attempts (feed, fetched_epoch);
 """
 
@@ -53,6 +58,15 @@ class Storage:
         marks = ", ".join(f":{name}" for name in row)
         with closing(self._connect()) as db, db:
             db.execute(f"INSERT INTO attempts ({columns}) VALUES ({marks})", row)
+
+    def log_run(self, started, interval):
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO runs (started_epoch, interval_seconds) VALUES (?, ?)",
+                       (started, interval))
+
+    def query(self, sql, args=()):
+        with closing(self._connect()) as db:
+            return db.execute(sql, args).fetchall()
 
     def last(self, feed, outcome=None, kept_only=False):
         """The newest attempt for a feed, or None."""

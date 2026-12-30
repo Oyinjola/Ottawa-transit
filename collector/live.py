@@ -46,9 +46,11 @@ def fetch_once(feed, settings, storage):
         row["error"] = redact(row["error"], settings.key)[:500]
     storage.log(**row)
     level = logging.INFO if row["outcome"] == "ok" else logging.WARNING
-    log.log(level, "%s %s status=%s bytes=%s feed_time=%s duplicate=%s error=%s",
+    log.log(level, "%s %s status=%s received_bytes=%s stored_bytes=%s feed_time=%s "
+            "duplicate=%s error=%s",
             feed, row["outcome"], row.get("http_status"), row.get("size_bytes"),
-            row.get("feed_timestamp"), row.get("duplicate"), row.get("error"))
+            row.get("stored_bytes"), row.get("feed_timestamp"), row.get("duplicate"),
+            row.get("error"))
     return row
 
 

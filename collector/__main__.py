@@ -3,6 +3,7 @@
 python -m collector run        collect until stopped
 python -m collector once       fetch each live feed once, to test the key
 python -m collector schedule   download the static schedule now
+python -m collector status     show health, gaps, duplicates and disk use
 """
 import argparse
 import logging
@@ -10,8 +11,9 @@ import os
 import signal
 import sys
 import threading
+import time
 
-from . import live, schedule
+from . import live, schedule, status
 from .config import STATIC_SCHEDULE, ConfigError, load_settings
 from .redact import RedactingFormatter
 from .storage import Storage
@@ -46,6 +48,7 @@ def take_lock(data_dir):
 def run(settings, storage):
     lock = take_lock(settings.data_dir)
     storage.remove_partials()
+    storage.log_run(time.time(), settings.interval)
     stop = threading.Event()
     for name in (signal.SIGTERM, signal.SIGINT):
         signal.signal(name, lambda *_: stop.set())
@@ -72,10 +75,12 @@ def run(settings, storage):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m collector", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["run", "once", "schedule"])
+    parser.add_argument("command", choices=["run", "once", "schedule", "status"])
     command = parser.parse_args(argv).command
     try:
-        settings = load_settings(need_key=command != "schedule")
+        settings = load_settings(need_key=command in ("run", "once"))
+        if command == "status":
+            return status.show(settings)
         setup_logging(settings.key)
         os.umask(0o027)  # collected files are not readable by other users on the server
         storage = Storage(settings.data_dir)
