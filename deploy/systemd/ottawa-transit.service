@@ -1,0 +1,24 @@
+[Unit]
+Description=Ottawa transit data collector
+Wants=network-online.target
+After=network-online.target
+# Never give up restarting
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 -m collector run
+Restart=always
+RestartSec=15
+User=transit
+WorkingDirectory=/opt/ottawa-transit
+Environment=DATA_DIR=/var/lib/ottawa-transit PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/ottawa-transit
+
+[Install]
+WantedBy=multi-user.target

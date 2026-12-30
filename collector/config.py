@@ -21,8 +21,14 @@ DEFAULTS = {
     "FETCH_INTERVAL_SECONDS": "60",
     "REQUEST_TIMEOUT_SECONDS": "30",
     "DATA_DIR": "data",
+    "KEEP_LOCAL_DAYS": "14",
+    "B2_BUCKET": "",
+    "COLLECTION_PING_URL": "",
+    "BACKUP_PING_URL": "",
 }
+SECRETS = ("OC_TRANSPO_KEY", "B2_KEY_ID", "B2_APPLICATION_KEY")
 MIN_INTERVAL = 15
+MIN_KEEP_DAYS = 14  # local files are never removed sooner than this
 
 
 class ConfigError(Exception):
@@ -37,6 +43,22 @@ class Settings:
     interval: int
     timeout: int
     data_dir: Path
+    keep_days: int = MIN_KEEP_DAYS
+    b2_bucket: str = ""
+    b2_key_id: str = field(default="", repr=False)
+    b2_key: str = field(default="", repr=False)
+    collection_ping_url: str = field(default="", repr=False)
+    backup_ping_url: str = field(default="", repr=False)
+
+    @property
+    def secrets(self):
+        """Everything that must never appear in a log. Ping addresses count too."""
+        return [self.key, self.b2_key, self.b2_key_id, self.collection_ping_url,
+                self.backup_ping_url]
+
+    @property
+    def backup_ready(self):
+        return bool(self.b2_bucket and self.b2_key_id and self.b2_key)
 
 
 def read_env_file(path):
@@ -85,17 +107,21 @@ def load_settings(env_file=None, environ=None, need_key=True):
     environ = os.environ if environ is None else environ
     env_file = env_file or environ.get("COLLECTOR_ENV_FILE") or PROJECT_DIR / ".env"
     values = {**DEFAULTS, **read_env_file(env_file)}
-    for name in [*DEFAULTS, "OC_TRANSPO_KEY"]:
+    for name in [*DEFAULTS, *SECRETS]:
         if environ.get(name):
             values[name] = environ[name]
 
-    key = values.get("OC_TRANSPO_KEY", "")
+    key, b2_key_id, b2_key = (values.get(name, "") for name in SECRETS)
     if need_key and not key:
         raise ConfigError(f"OC_TRANSPO_KEY is empty. Add it to {env_file}")
     # Letters, digits and simple punctuation only. A stray space or line break would
     # otherwise surface later in an error message that quotes the key.
-    if key and not re.fullmatch(r"[A-Za-z0-9._~+/=-]{8,}", key):
-        raise ConfigError("OC_TRANSPO_KEY looks wrong (too short, or has spaces or odd characters)")
+    for name, secret in zip(SECRETS, (key, b2_key_id, b2_key)):
+        if secret and not re.fullmatch(r"[A-Za-z0-9._~+/=-]{8,}", secret):
+            raise ConfigError(f"{name} looks wrong (too short, or has spaces or odd characters)")
+    bucket = values["B2_BUCKET"]
+    if bucket and not re.fullmatch(r"[A-Za-z0-9-]{6,63}", bucket):
+        raise ConfigError("B2_BUCKET must be just the bucket name (letters, digits and dashes)")
 
     data_dir = Path(values["DATA_DIR"]).expanduser()
     if not data_dir.is_absolute():
@@ -110,4 +136,10 @@ def load_settings(env_file=None, environ=None, need_key=True):
         interval=_whole_number(values, "FETCH_INTERVAL_SECONDS", MIN_INTERVAL),
         timeout=_whole_number(values, "REQUEST_TIMEOUT_SECONDS", 1),
         data_dir=data_dir,
+        keep_days=_whole_number(values, "KEEP_LOCAL_DAYS", MIN_KEEP_DAYS),
+        b2_bucket=bucket,
+        b2_key_id=b2_key_id,
+        b2_key=b2_key,
+        **{name.lower(): _check_url(name, values[name]) if values[name] else ""
+           for name in ("COLLECTION_PING_URL", "BACKUP_PING_URL")},
     )

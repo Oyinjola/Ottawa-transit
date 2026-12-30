@@ -31,6 +31,14 @@ CREATE TABLE IF NOT EXISTS runs (   -- each time the collector started, to work 
     started_epoch REAL NOT NULL,
     interval_seconds INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS backups (   -- one row per backup attempt
+    id INTEGER PRIMARY KEY,
+    finished_epoch REAL NOT NULL,
+    ok INTEGER NOT NULL,
+    log_copied INTEGER NOT NULL,       -- 1 if this run also backed up this database
+    removed INTEGER NOT NULL,          -- old local files deleted after checking the backup
+    error TEXT
+);
 CREATE INDEX IF NOT EXISTS attempts_feed_time ON attempts (feed, fetched_epoch);
 """
 
@@ -63,6 +71,16 @@ class Storage:
         with closing(self._connect()) as db, db:
             db.execute("INSERT INTO runs (started_epoch, interval_seconds) VALUES (?, ?)",
                        (started, interval))
+
+    def log_backup(self, **row):
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO backups (finished_epoch, ok, log_copied, removed, error)"
+                       " VALUES (:finished_epoch, :ok, :log_copied, :removed, :error)", row)
+
+    def copy_database(self, target):
+        """A consistent copy, safe to take while the collector is writing."""
+        with closing(self._connect()) as db, closing(sqlite3.connect(target)) as copy:
+            db.backup(copy)
 
     def query(self, sql, args=()):
         with closing(self._connect()) as db:

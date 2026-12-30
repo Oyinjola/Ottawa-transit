@@ -9,6 +9,7 @@ from .schedule import OTTAWA, WINDOW_END_HOUR
 from .storage import Storage
 
 DAY = 86_400
+BACKUP_STALE = 6 * 3600
 STALE_INTERVALS = 5  # a feed needs attention after this many intervals without success
 
 
@@ -118,6 +119,23 @@ def _last_lines(storage, feed, now):
     return success, lines
 
 
+def _backup_lines(settings, storage, now, lines):
+    if not settings.backup_ready:
+        lines += ["backup", "  Not set up", ""]
+        return []
+    done = storage.query("SELECT * FROM backups WHERE ok = 1 ORDER BY id DESC LIMIT 1")
+    latest = storage.query("SELECT * FROM backups ORDER BY id DESC LIMIT 1")
+    removed = storage.query("SELECT COALESCE(SUM(removed), 0) FROM backups")[0][0]
+    lines += ["backup",
+              f"  Last success:  {moment(done[0]['finished_epoch'], now) if done else 'never'}"]
+    if latest and not latest[0]["ok"]:
+        lines.append(f"  Last attempt:  FAILED {latest[0]['error']}")
+    lines += [f"  Old local files removed after checking: {removed}", ""]
+    if not done or now - done[0]["finished_epoch"] > BACKUP_STALE:
+        return ["no successful backup in the last 6 hours"]
+    return []
+
+
 def report(settings, storage, now):
     """Return (healthy, text)."""
     lines, problems = [], []
@@ -146,6 +164,7 @@ def report(settings, storage, now):
     lines.append(f"  Nights missed: {missed} of {nights}")
     lines.append("")
 
+    problems += _backup_lines(settings, storage, now, lines)
     lines.append("disk")
     for feed in [*settings.live_urls, STATIC_SCHEDULE]:
         lines.append(f"  {feed + ':':<19}{size(folder_size(storage.root / 'raw' / feed))}")

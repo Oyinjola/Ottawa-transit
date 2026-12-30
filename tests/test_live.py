@@ -93,7 +93,7 @@ def test_retry_after_is_recorded(server, settings, storage):
 
 
 def test_key_never_reaches_files_or_logs(server, settings, storage, capsys):
-    setup_logging(FAKE_KEY)
+    setup_logging([FAKE_KEY])
     try:
         server.reply(f"you sent {FAKE_KEY}".encode(), 401)
         server.reply(b"", 302, Location=f"{server.url}/elsewhere?k={FAKE_KEY}")

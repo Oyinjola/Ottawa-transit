@@ -43,7 +43,7 @@ def fetch_once(feed, settings, storage):
         row.update(outcome="storage_error", error=f"{type(exc).__name__}: {exc}")
     row["duration_ms"] = round((time.monotonic() - clock) * 1000)
     if row.get("error"):
-        row["error"] = redact(row["error"], settings.key)[:500]
+        row["error"] = redact(row["error"], settings.secrets)[:500]
     storage.log(**row)
     level = logging.INFO if row["outcome"] == "ok" else logging.WARNING
     log.log(level, "%s %s status=%s received_bytes=%s stored_bytes=%s feed_time=%s "
