@@ -1,0 +1,27 @@
+# Secrets: the OC Transpo key lives in .env and must never be committed
+.env
+.env.*
+!.env.example
+
+# Raw collected data, logs and backups: never in git
+/data/
+/logs/
+/backups/
+*.pb
+*.pb.gz
+*.pb.zst
+*.zip
+*.log
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
