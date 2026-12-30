@@ -1,0 +1,4 @@
+# Needed only to run the tests. The collector itself uses just Python 3.11 or newer.
+pytest
+gtfs-realtime-bindings
+tzdata; platform_system == "Windows"
