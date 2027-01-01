@@ -97,7 +97,7 @@ async function startMap() {
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibre.AttributionControl({ compact: phone.matches }), "bottom-right");
   map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
-  if (phone.matches) map.setPadding({ bottom: 200 });
+  if (phone.matches) map.setPadding({ bottom: 226 });
   await document.fonts.load("800 26px Overpass").catch(() => {});
   let plain = false;
   const usePlainMap = () => { // buses are still useful without streets behind them
@@ -116,12 +116,23 @@ function showMapProblem(text) {
   $("map").replaceChildren(el("p", { className: "empty", textContent: text }));
 }
 
+/** Warm the plain grey street map to match the page. Missing layers are skipped. */
+function tintMap() {
+  if (dark) return;
+  for (const [layer, property, color] of [["background", "background-color", "#f7f1e4"],
+    ["water", "fill-color", "#b9d5d3"], ["park", "fill-color", "#dde6cf"],
+    ["landuse_residential", "fill-color", "#f0e7d6"]]) {
+    if (map.getLayer(layer)) map.setPaintProperty(layer, property, color);
+  }
+}
+
 function addLayers() {
+  tintMap();
   const nothing = { type: "FeatureCollection", features: [] };
   map.addSource("stops", { type: "geojson", data: nothing });
   map.addSource("picked-stop", { type: "geojson", data: nothing });
   map.addSource("buses", { type: "geojson", data: nothing });
-  const ink = dark ? "#8fd6c6" : "#0e4f49", paper = dark ? "#14211f" : "#ffffff";
+  const ink = dark ? "#8fd6c6" : "#1f6b5c", paper = dark ? "#14211f" : "#ffffff";
   map.addLayer({ id: "stops", type: "circle", source: "stops", minzoom: 14, paint: {
     "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 3.5, 17, 7],
     "circle-color": paper, "circle-stroke-color": ink, "circle-stroke-width": 1.5 } });
